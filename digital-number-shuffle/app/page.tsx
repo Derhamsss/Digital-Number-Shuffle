@@ -73,11 +73,13 @@ export default function Home() {
 	playTone(990, 0.24, "sine", 0.05, 0.13);
 	}
   }
-\n  function clearTimers() {
+
+  function clearTimers() {
 	if (intervalRef.current) clearInterval(intervalRef.current);
 	if (timeoutRef.current) clearTimeout(timeoutRef.current);
 	intervalRef.current = null;
 	timeoutRef.current = null;
+	stopSoundTimer();
   }
 
   function finishShuffle() {
@@ -96,7 +98,8 @@ export default function Home() {
 	setIsRunning(false);
 	runningRef.current = false;
 	setShowResult(true);
-	if (!nextRemaining.length) setHasCompleted(true);\n	playSelectedSound(!nextRemaining.length);
+	if (!nextRemaining.length) setHasCompleted(true);
+	playSelectedSound(!nextRemaining.length);
   }
 
   function startShuffle() {
@@ -105,6 +108,14 @@ export default function Home() {
 	setHasCompleted(false);
 	setIsRunning(true);
 	runningRef.current = true;
+	playTone(260, 0.18, "sawtooth", 0.025);
+	playTone(420, 0.22, "sawtooth", 0.02, 0.12);
+	let ticks = 0;
+	stopSoundTimer();
+	soundTimerRef.current = setInterval(() => {
+	ticks += 1;
+	if (ticks <= 3) playTone(520 + ticks * 80, 0.08, "square", 0.025);
+	}, 1000);
 	intervalRef.current = setInterval(() => {
 	const pool = remainingRef.current;
 	if (pool.length) setCurrent(pool[Math.floor(Math.random() * pool.length)]);
@@ -119,6 +130,7 @@ export default function Home() {
 	setCurrent("G?");
 	setIsRunning(false); runningRef.current = false;
 	setShowResult(false); setHasCompleted(false);
+	playTone(330, 0.12, "sine", 0.035);
   }
 
   useEffect(() => () => { clearTimers(); if (audioContextRef.current) void audioContextRef.current.close(); }, []);
@@ -141,6 +153,12 @@ export default function Home() {
 	<div className="eyebrow">BURSA MALAYSIA Â· STOCK PRESENTATION</div>
 	<h1>DIGITAL NUMBER SHUFFLE</h1>
 	<p className="tagline">Random Presentation Order <span>Â·</span> No Repetition</p>
+	<div className="sound-control">
+	<span className="sound-label">SOUND EFFECTS</span>
+	<button type="button" className={`sound-toggle ${soundOn ? "sound-enabled" : ""}`} onClick={() => setSoundOn(value => !value)} aria-pressed={soundOn}>
+	{soundOn ? "â™« SOUND ON" : "â™ª SOUND OFF"}
+	</button>
+	</div>
 
 	<div className={`display ${isRunning ? "is-spinning" : ""}`} aria-live="polite">
 	<div className="display-label">{hasCompleted ? "ALL GROUPS COMPLETED" : isRunning ? "SELECTING GROUP..." : showResult ? "SELECTED GROUP" : "READY TO START"}</div>
