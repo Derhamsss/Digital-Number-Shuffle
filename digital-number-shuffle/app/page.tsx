@@ -134,7 +134,7 @@ export default function Home() {
   }
 
   useEffect(() => () => { clearTimers(); if (audioContextRef.current) void audioContextRef.current.close(); }, []);
-  const labels = ["1st Â· First Presenter", "2nd Â· Second Presenter", "3rd Â· Third Presenter", "4th Â· Fourth Presenter", "5th Â· Last Presenter"];
+  const labels = ["1st | First Presenter", "2nd | Second Presenter", "3rd | Third Presenter", "4th | Fourth Presenter", "5th | Last Presenter"];
 
   return (
 	<main className="page-shell">
@@ -150,13 +150,13 @@ export default function Home() {
 	<span className="candle candle-down c7" /><span className="candle candle-up c8" />
 	<span className="trend-line" />
 	</div>
-	<div className="eyebrow">BURSA MALAYSIA Â· STOCK PRESENTATION</div>
+	<div className="eyebrow">BURSA MALAYSIA | STOCK PRESENTATION</div>
 	<h1>DIGITAL NUMBER SHUFFLE</h1>
-	<p className="tagline">Random Presentation Order <span>Â·</span> No Repetition</p>
+	<p className="tagline">Random Presentation Order <span>|</span> No Repetition</p>
 	<div className="sound-control">
 	<span className="sound-label">SOUND EFFECTS</span>
 	<button type="button" className={`sound-toggle ${soundOn ? "sound-enabled" : ""}`} onClick={() => setSoundOn(value => !value)} aria-pressed={soundOn}>
-	{soundOn ? "â™« SOUND ON" : "â™ª SOUND OFF"}
+	{soundOn ? "SOUND ON" : "SOUND OFF"}
 	</button>
 	</div>
 
@@ -175,7 +175,7 @@ export default function Home() {
 	return <div key={group.code} className={`group-tile ${done ? "done" : ""} ${active ? "active" : ""}`}>
 	<strong>{group.code}</strong>
 	<span className="company-name">{group.company}</span>
-	<span className="tile-status">{done ? "âœ“ SELECTED" : "WAITING"}</span>
+	<span className="tile-status">{done ? "SELECTED" : "WAITING"}</span>
 	</div>;
 	})}
 	</div>
@@ -184,11 +184,11 @@ export default function Home() {
 	<div className="progress-track"><div className="progress-fill" style={{ width: `${selected.length * 20}%` }} /></div>
 
 	<div className="controls">
-	<button className="btn btn-shuffle" onClick={startShuffle} disabled={isRunning || remaining.length === 0}>â–¶ SHUFFLE</button>
-	<button className="btn btn-stop" onClick={finishShuffle} disabled={!isRunning}>â–  STOP</button>
-	<button className="btn btn-reset" onClick={resetAll}>â†» RESET</button>
+	<button className="btn btn-shuffle" onClick={startShuffle} disabled={isRunning || remaining.length === 0}>SHUFFLE</button>
+	<button className="btn btn-stop" onClick={finishShuffle} disabled={!isRunning}>STOP</button>
+	<button className="btn btn-reset" onClick={resetAll}>RESET</button>
 	</div>
-	<p className="timer-note">â—· AUTO STOP: 4 SECONDS</p>
+	<p className="timer-note">AUTO STOP: 4 SECONDS</p>
 	<p className="status" aria-live="polite">
 	{hasCompleted ? "All five companies have been selected. The final presentation order is ready below."
 	: isRunning ? "Shuffling among groups not yet selected. Press STOP or wait for automatic stop."
@@ -197,7 +197,7 @@ export default function Home() {
 	</p>
 
 	{showResult && <div className="winner-panel">
-	<div className="winner-caption">âœ¦ SELECTED FOR PRESENTATION</div>
+	<div className="winner-caption">SELECTED FOR PRESENTATION</div>
 	<div className="winner-name">{current}</div>
 	<div className="winner-company">{companyFor(current)}</div>
 	<p>Presentation position: {selected.length} of 5</p>
@@ -205,11 +205,11 @@ export default function Home() {
 	</section>
 
 	{hasCompleted && <section className="order-card" aria-live="polite">
-	<div className="completed-banner">âœ“ ALL FIVE COMPANIES SELECTED</div>
+	<div className="completed-banner">ALL FIVE COMPANIES SELECTED</div>
 	<div className="order-heading">
 	<div className="section-label centered"><span>02</span> FINAL RESULT</div>
 	<h2>FINAL PRESENTATION ORDER</h2>
-	<p>Official order of presentation Â· First to Last</p>
+	<p>Official order of presentation | First to Last</p>
 	</div>
 	<div className="order-list">
 	{selected.map((code, index) => <div className="order-row" key={code}>
@@ -222,7 +222,7 @@ export default function Home() {
 	</div>
 	<p className="order-footnote">Each company is selected exactly once. No repetition.</p>
 	</section>}
-	<footer><span className="footer-mark">â—†</span> DIGITAL NUMBER SHUFFLE <span>Â·</span> TECHNICAL ANALYSIS EDITION</footer>
+	<footer><span className="footer-mark"></span> DIGITAL NUMBER SHUFFLE <span>|</span> TECHNICAL ANALYSIS EDITION</footer>
 	</main>
   );
 }
