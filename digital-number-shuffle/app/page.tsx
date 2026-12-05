@@ -32,8 +32,8 @@ export default function Home() {
   useEffect(() => { selectedRef.current = selected; }, [selected]);
 
 
-  function playTone(frequency: number, duration = 0.12, type: OscillatorType = "sine", volume = 0.045, delay = 0) {
-	if (!soundOn || typeof window === "undefined") return;
+  function playTone(frequency: number, duration = 0.16, type: OscillatorType = "sine", volume = 0.13, delay = 0, force = false) {
+	if ((!soundOn && !force) || typeof window === "undefined") return;
 	try {
 	const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
 	if (!AudioContextClass) return;
@@ -46,15 +46,20 @@ export default function Home() {
 	oscillator.type = type;
 	oscillator.frequency.setValueAtTime(frequency, startAt);
 	gain.gain.setValueAtTime(0.0001, startAt);
-	gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.015);
+	gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.02);
 	gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
 	oscillator.connect(gain);
 	gain.connect(ctx.destination);
 	oscillator.start(startAt);
-	oscillator.stop(startAt + duration + 0.02);
+	oscillator.stop(startAt + duration + 0.03);
 	} catch {
-	// Sound is optional; the shuffle continues even if audio is unavailable.
+	// Audio is optional. The shuffle still works if browser audio is unavailable.
 	}
+  }
+
+  function playTestSound() {
+	playTone(660, 0.22, "sine", 0.16, 0, true);
+	playTone(880, 0.28, "sine", 0.16, 0.2, true);
   }
 
   function stopSoundTimer() {
@@ -65,12 +70,12 @@ export default function Home() {
   function playSelectedSound(isFinal: boolean) {
 	stopSoundTimer();
 	if (isFinal) {
-	playTone(660, 0.2, "sine", 0.055);
-	playTone(880, 0.28, "sine", 0.055, 0.16);
-	playTone(1100, 0.42, "sine", 0.06, 0.34);
+	playTone(660, 0.22, "sine", 0.16);
+	playTone(880, 0.28, "sine", 0.16, 0.16);
+	playTone(1100, 0.42, "sine", 0.17, 0.34);
 	} else {
-	playTone(740, 0.16, "sine", 0.055);
-	playTone(990, 0.24, "sine", 0.05, 0.13);
+	playTone(740, 0.18, "sine", 0.15);
+	playTone(990, 0.26, "sine", 0.15, 0.13);
 	}
   }
 
@@ -108,13 +113,13 @@ export default function Home() {
 	setHasCompleted(false);
 	setIsRunning(true);
 	runningRef.current = true;
-	playTone(260, 0.18, "sawtooth", 0.025);
-	playTone(420, 0.22, "sawtooth", 0.02, 0.12);
+	playTone(260, 0.2, "sawtooth", 0.10);
+	playTone(420, 0.24, "sawtooth", 0.10, 0.12);
 	let ticks = 0;
 	stopSoundTimer();
 	soundTimerRef.current = setInterval(() => {
 	ticks += 1;
-	if (ticks <= 3) playTone(520 + ticks * 80, 0.08, "square", 0.025);
+	if (ticks <= 3) playTone(520 + ticks * 80, 0.1, "square", 0.10);
 	}, 1000);
 	intervalRef.current = setInterval(() => {
 	const pool = remainingRef.current;
@@ -130,7 +135,7 @@ export default function Home() {
 	setCurrent("G?");
 	setIsRunning(false); runningRef.current = false;
 	setShowResult(false); setHasCompleted(false);
-	playTone(330, 0.12, "sine", 0.035);
+	playTone(330, 0.14, "sine", 0.10);
   }
 
   useEffect(() => () => { clearTimers(); if (audioContextRef.current) void audioContextRef.current.close(); }, []);
@@ -155,8 +160,8 @@ export default function Home() {
 	<p className="tagline">Random Presentation Order <span>|</span> No Repetition</p>
 	<div className="sound-control">
 	<span className="sound-label">SOUND EFFECTS</span>
-	<button type="button" className={`sound-toggle ${soundOn ? "sound-enabled" : ""}`} onClick={() => setSoundOn(value => !value)} aria-pressed={soundOn}>
-	{soundOn ? "SOUND ON" : "SOUND OFF"}
+	<button type="button" className={`sound-toggle ${soundOn ? "sound-enabled" : ""}`} onClick={() => { const next = !soundOn; setSoundOn(next); if (next) playTestSound(); }} aria-pressed={soundOn}>
+	{soundOn ? "SOUND ON | TEST" : "SOUND OFF"}
 	</button>
 	</div>
 
@@ -167,7 +172,7 @@ export default function Home() {
 	{isRunning && <div className="scan-line" />}
 	</div>
 
-	<div className="section-label"><span>01</span> GROUP LIST <small>Â· 5 PARTICIPATING COMPANIES</small></div>
+	<div className="section-label"><span>01</span> GROUP LIST <small>| 5 PARTICIPATING COMPANIES</small></div>
 	<div className="group-grid">
 	{GROUPS.map(group => {
 	const done = selected.includes(group.code);
