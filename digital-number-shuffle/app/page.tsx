@@ -18,6 +18,9 @@ export default function Home() {
   const [isRunning, setIsRunning] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [hasCompleted, setHasCompleted] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const soundTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const remainingRef = useRef(remaining);
@@ -28,7 +31,49 @@ export default function Home() {
   useEffect(() => { runningRef.current = isRunning; }, [isRunning]);
   useEffect(() => { selectedRef.current = selected; }, [selected]);
 
-  function clearTimers() {
+
+  function playTone(frequency: number, duration = 0.12, type: OscillatorType = "sine", volume = 0.045, delay = 0) {
+	if (!soundOn || typeof window === "undefined") return;
+	try {
+	const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+	if (!AudioContextClass) return;
+	const ctx = audioContextRef.current ?? new AudioContextClass();
+	audioContextRef.current = ctx;
+	if (ctx.state === "suspended") void ctx.resume();
+	const oscillator = ctx.createOscillator();
+	const gain = ctx.createGain();
+	const startAt = ctx.currentTime + delay;
+	oscillator.type = type;
+	oscillator.frequency.setValueAtTime(frequency, startAt);
+	gain.gain.setValueAtTime(0.0001, startAt);
+	gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.015);
+	gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+	oscillator.connect(gain);
+	gain.connect(ctx.destination);
+	oscillator.start(startAt);
+	oscillator.stop(startAt + duration + 0.02);
+	} catch {
+	// Sound is optional; the shuffle continues even if audio is unavailable.
+	}
+  }
+
+  function stopSoundTimer() {
+	if (soundTimerRef.current) clearInterval(soundTimerRef.current);
+	soundTimerRef.current = null;
+  }
+
+  function playSelectedSound(isFinal: boolean) {
+	stopSoundTimer();
+	if (isFinal) {
+	playTone(660, 0.2, "sine", 0.055);
+	playTone(880, 0.28, "sine", 0.055, 0.16);
+	playTone(1100, 0.42, "sine", 0.06, 0.34);
+	} else {
+	playTone(740, 0.16, "sine", 0.055);
+	playTone(990, 0.24, "sine", 0.05, 0.13);
+	}
+  }
+\n  function clearTimers() {
 	if (intervalRef.current) clearInterval(intervalRef.current);
 	if (timeoutRef.current) clearTimeout(timeoutRef.current);
 	intervalRef.current = null;
@@ -51,7 +96,7 @@ export default function Home() {
 	setIsRunning(false);
 	runningRef.current = false;
 	setShowResult(true);
-	if (!nextRemaining.length) setHasCompleted(true);
+	if (!nextRemaining.length) setHasCompleted(true);\n	playSelectedSound(!nextRemaining.length);
   }
 
   function startShuffle() {
@@ -76,7 +121,7 @@ export default function Home() {
 	setShowResult(false); setHasCompleted(false);
   }
 
-  useEffect(() => () => clearTimers(), []);
+  useEffect(() => () => { clearTimers(); if (audioContextRef.current) void audioContextRef.current.close(); }, []);
   const labels = ["1st Â· First Presenter", "2nd Â· Second Presenter", "3rd Â· Third Presenter", "4th Â· Fourth Presenter", "5th Â· Last Presenter"];
 
   return (
