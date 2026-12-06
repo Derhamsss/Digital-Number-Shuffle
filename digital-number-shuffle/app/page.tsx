@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const GROUPS = [
-  { code: "G1", company: "KOSSAN RUBBER INDUSTRIES BHD" },
+  { code: "G1", company: "POH KONG HOLDINGS BERHAD" },
   { code: "G2", company: "AME ELITE CONSORTIUM BERHAD" },
   { code: "G3", company: "MN HOLDINGS BERHAD" },
   { code: "G4", company: "DIALOG GROUP BERHAD" },
