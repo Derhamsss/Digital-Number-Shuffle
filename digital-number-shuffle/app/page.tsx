@@ -19,8 +19,8 @@ export default function Home() {
   const [showResult, setShowResult] = useState(false);
   const [hasCompleted, setHasCompleted] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  const audioContextRef = useRef<AudioContext | null>(null);\n  const drumAudioRef = useRef<HTMLAudioElement | null>(null);
-  const soundTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const drumAudioRef = useRef<HTMLAudioElement | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const remainingRef = useRef(remaining);
