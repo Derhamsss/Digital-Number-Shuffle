@@ -19,7 +19,7 @@ export default function Home() {
   const [showResult, setShowResult] = useState(false);
   const [hasCompleted, setHasCompleted] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);\n  const drumAudioRef = useRef<HTMLAudioElement | null>(null);
   const soundTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -66,202 +66,24 @@ export default function Home() {
   function playDrumRoll(force = false) {
 	if ((!soundOn && !force) || typeof window === "undefined") return;
 	try {
-	const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-	if (!AudioContextClass) return;
-	const ctx = audioContextRef.current ?? new AudioContextClass();
-	audioContextRef.current = ctx;
-	if (ctx.state === "suspended") void ctx.resume();
-
-	// Short noise bursts create a snare-like roll without requiring an audio file.
-	const duration = 0.075;
-	const bufferSize = Math.floor(ctx.sampleRate * duration);
-	const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-	const data = buffer.getChannelData(0);
-	for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-
-	const now = ctx.currentTime;
-	const hits = 18;
-	for (let i = 0; i < hits; i++) {
-	const at = now + i * (0.19 - i * 0.008);
-	const source = ctx.createBufferSource();
-	const filter = ctx.createBiquadFilter();
-	const gain = ctx.createGain();
-	source.buffer = buffer;
-	filter.type = "highpass";
-	filter.frequency.value = 850;
-	gain.gain.setValueAtTime(0.0001, at);
-	gain.gain.exponentialRampToValueAtTime(0.34, at + 0.008);
-	gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-	source.connect(filter);
-	filter.connect(gain);
-	gain.connect(ctx.destination);
-	source.start(at);
-	source.stop(at + duration);
-	}
-	// Low drum accents under the roll.
-	[110, 95, 82].forEach((frequency, index) => {
-	const at = now + index * 0.62;
-	const osc = ctx.createOscillator();
-	const gain = ctx.createGain();
-	osc.type = "sine";
-	osc.frequency.setValueAtTime(frequency * 1.8, at);
-	osc.frequency.exponentialRampToValueAtTime(frequency, at + 0.18);
-	gain.gain.setValueAtTime(0.0001, at);
-	gain.gain.exponentialRampToValueAtTime(0.42, at + 0.012);
-	gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.24);
-	osc.connect(gain);
-	gain.connect(ctx.destination);
-	osc.start(at);
-	osc.stop(at + 0.26);
+	const audio = drumAudioRef.current ?? new Audio("/suspense-drumroll.wav");
+	drumAudioRef.current = audio;
+	audio.pause();
+	audio.currentTime = 0;
+	audio.volume = 1;
+	void audio.play().catch(() => {
+	// Browser audio may require another user interaction; shuffle still works.
 	});
 	} catch {
-	// Continue silently if browser audio is unavailable.
+	// Audio is optional; the shuffle continues if playback is unavailable.
 	}
   }
 
-  function stopSoundTimer() {
-	if (soundTimerRef.current) clearInterval(soundTimerRef.current);
-	soundTimerRef.current = null;
-  }
-
-  function playSelectedSound(isFinal: boolean) {
-	stopSoundTimer();
-	if (isFinal) {
-	playTone(660, 0.22, "sine", 0.16);
-	playTone(880, 0.28, "sine", 0.16, 0.16);
-	playTone(1100, 0.42, "sine", 0.17, 0.34);
-	} else {
-	playTone(740, 0.18, "sine", 0.15);
-	playTone(990, 0.26, "sine", 0.15, 0.13);
+  function stopDrumRoll() {
+	const audio = drumAudioRef.current;
+	if (audio) {
+	audio.pause();
+	audio.currentTime = 0;
 	}
   }
 
-  function clearTimers() {
-	if (intervalRef.current) clearInterval(intervalRef.current);
-	if (timeoutRef.current) clearTimeout(timeoutRef.current);
-	intervalRef.current = null;
-	timeoutRef.current = null;
-	stopSoundTimer();
-  }
-
-  function finishShuffle() {
-	if (!runningRef.current) return;
-	clearTimers();
-	const pool = remainingRef.current;
-	if (!pool.length) { setIsRunning(false); runningRef.current = false; return; }
-	const winner = pool[Math.floor(Math.random() * pool.length)];
-	const nextSelected = [...selectedRef.current, winner];
-	const nextRemaining = pool.filter(g => g !== winner);
-	setCurrent(winner);
-	setSelected(nextSelected);
-	selectedRef.current = nextSelected;
-	setRemaining(nextRemaining);
-	remainingRef.current = nextRemaining;
-	setIsRunning(false);
-	runningRef.current = false;
-	setShowResult(true);
-	if (!nextRemaining.length) setHasCompleted(true);
-	playSelectedSound(!nextRemaining.length);
-  }
-
-  function startShuffle() {
-	if (runningRef.current || !remainingRef.current.length) return;
-	setShowResult(false);
-	setHasCompleted(false);
-	setIsRunning(true);
-	runningRef.current = true;
-	stopSoundTimer();
-	playDrumRoll();
-	intervalRef.current = setInterval(() => {
-	const pool = remainingRef.current;
-	if (pool.length) setCurrent(pool[Math.floor(Math.random() * pool.length)]);
-	}, 90);
-	timeoutRef.current = setTimeout(finishShuffle, 4000);
-  }
-
-  function resetAll() {
-	clearTimers();
-	setRemaining(CODES); remainingRef.current = CODES;
-	setSelected([]); selectedRef.current = [];
-	setCurrent("G?");
-	setIsRunning(false); runningRef.current = false;
-	setShowResult(false); setHasCompleted(false);
-	playTone(330, 0.14, "sine", 0.10);
-  }
-
-  useEffect(() => () => { clearTimers(); if (audioContextRef.current) void audioContextRef.current.close(); }, []);
-  const labels = ["1st | First Presenter", "2nd | Second Presenter", "3rd | Third Presenter", "4th | Fourth Presenter", "5th | Last Presenter"];
-
-  return (
-	<main className="page-shell">
-	<div className="market-strip">
-	<span><i className="live-dot" /> MARKET STYLE RANDOM SELECTOR</span>
-	<span className="market-tag">TECHNICAL ANALYSIS THEME</span>
-	</div>
-	<section className="main-card">
-	<div className="chart-watermark" aria-hidden="true">
-	<span className="candle candle-up c1" /><span className="candle candle-down c2" />
-	<span className="candle candle-up c3" /><span className="candle candle-up c4" />
-	<span className="candle candle-down c5" /><span className="candle candle-up c6" />
-	<span className="candle candle-down c7" /><span className="candle candle-up c8" />
-	<span className="trend-line" />
-	</div>
-	<div className="eyebrow">TECHNICAL ANALYSIS SHOWCASE : DECIPHER THE MARKET</div>
-	<h1>DIGITAL NUMBER SHUFFLE</h1>
-	
-	<div className="sound-control">
-	<span className="sound-label">SOUND EFFECTS</span>
-	<button type="button" className={`sound-toggle ${soundOn ? "sound-enabled" : ""}`} onClick={() => { const next = !soundOn; setSoundOn(next); if (next) playTestSound(); }} aria-pressed={soundOn}>
-	{soundOn ? "SOUND ON | TEST" : "SOUND OFF"}
-	</button>
-	</div>
-
-	<div className={`display ${isRunning ? "is-spinning" : ""}`} aria-live="polite">
-	<div className="display-label">{hasCompleted ? "ALL GROUPS COMPLETED" : isRunning ? "SELECTING GROUP..." : showResult ? "SELECTED GROUP" : "READY TO START"}</div>
-	<div className="current-number">{current}</div>
-	{showResult && !isRunning && <div className="current-company">{companyFor(current)}</div>}
-	{isRunning && <div className="scan-line" />}
-	</div>
-
-	<div className="section-label"><span>01</span> GROUP LIST <small>| 5 PARTICIPATING COMPANIES</small></div>
-	<div className="group-grid">
-	{GROUPS.map(group => {
-	const done = selected.includes(group.code);
-	const active = isRunning && current === group.code;
-	return <div key={group.code} className={`group-tile ${done ? "done" : ""} ${active ? "active" : ""}`}>
-	<strong>{group.code}</strong>
-	<span className="company-name">{group.company}</span>
-	<span className="tile-status">{done ? "SELECTED" : "WAITING"}</span>
-	</div>;
-	})}
-	</div>
-
-	<div className="progress-heading"><span>SELECTION PROGRESS</span><strong>{selected.length}/5</strong></div>
-	<div className="progress-track"><div className="progress-fill" style={{ width: `${selected.length * 20}%` }} /></div>
-
-	<div className="controls">
-	<button className="btn btn-shuffle" onClick={startShuffle} disabled={isRunning || remaining.length === 0}>SHUFFLE</button>
-	<button className="btn btn-stop" onClick={finishShuffle} disabled={!isRunning}>STOP</button>
-	<button className="btn btn-reset" onClick={resetAll}>RESET</button>
-	</div>
-	<p className="timer-note">AUTO STOP: 4 SECONDS</p>
-	<p className="status" aria-live="polite">
-	{hasCompleted ? "All five companies have been selected."
-	: isRunning ? "Shuffling among groups not yet selected. Press STOP or wait for automatic stop."
-	: showResult ? `${5 - selected.length} group(s) remaining. Shuffle to select the next presenter.`
-	: "Press SHUFFLE to randomly determine which company presents first."}
-	</p>
-
-	{showResult && <div className="winner-panel">
-	<div className="winner-caption">SELECTED FOR PRESENTATION</div>
-	<div className="winner-name">{current}</div>
-	<div className="winner-company">{companyFor(current)}</div>
-	<p>Presentation position: {selected.length} of 5</p>
-	</div>}
-	</section>
-
-
-	<footer><span className="footer-mark"></span> DIGITAL NUMBER SHUFFLE <span>|</span> TECHNICAL ANALYSIS EDITION</footer>
-	</main>
-  );
-}
