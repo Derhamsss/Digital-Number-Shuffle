@@ -62,6 +62,63 @@ export default function Home() {
 	playTone(880, 0.28, "sine", 0.16, 0.2, true);
   }
 
+
+  function playDrumRoll(force = false) {
+	if ((!soundOn && !force) || typeof window === "undefined") return;
+	try {
+	const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+	if (!AudioContextClass) return;
+	const ctx = audioContextRef.current ?? new AudioContextClass();
+	audioContextRef.current = ctx;
+	if (ctx.state === "suspended") void ctx.resume();
+
+	// Short noise bursts create a snare-like roll without requiring an audio file.
+	const duration = 0.075;
+	const bufferSize = Math.floor(ctx.sampleRate * duration);
+	const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+	const data = buffer.getChannelData(0);
+	for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+
+	const now = ctx.currentTime;
+	const hits = 18;
+	for (let i = 0; i < hits; i++) {
+	const at = now + i * (0.19 - i * 0.008);
+	const source = ctx.createBufferSource();
+	const filter = ctx.createBiquadFilter();
+	const gain = ctx.createGain();
+	source.buffer = buffer;
+	filter.type = "highpass";
+	filter.frequency.value = 850;
+	gain.gain.setValueAtTime(0.0001, at);
+	gain.gain.exponentialRampToValueAtTime(0.34, at + 0.008);
+	gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+	source.connect(filter);
+	filter.connect(gain);
+	gain.connect(ctx.destination);
+	source.start(at);
+	source.stop(at + duration);
+	}
+	// Low drum accents under the roll.
+	[110, 95, 82].forEach((frequency, index) => {
+	const at = now + index * 0.62;
+	const osc = ctx.createOscillator();
+	const gain = ctx.createGain();
+	osc.type = "sine";
+	osc.frequency.setValueAtTime(frequency * 1.8, at);
+	osc.frequency.exponentialRampToValueAtTime(frequency, at + 0.18);
+	gain.gain.setValueAtTime(0.0001, at);
+	gain.gain.exponentialRampToValueAtTime(0.42, at + 0.012);
+	gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.24);
+	osc.connect(gain);
+	gain.connect(ctx.destination);
+	osc.start(at);
+	osc.stop(at + 0.26);
+	});
+	} catch {
+	// Continue silently if browser audio is unavailable.
+	}
+  }
+
   function stopSoundTimer() {
 	if (soundTimerRef.current) clearInterval(soundTimerRef.current);
 	soundTimerRef.current = null;
@@ -113,14 +170,8 @@ export default function Home() {
 	setHasCompleted(false);
 	setIsRunning(true);
 	runningRef.current = true;
-	playTone(260, 0.2, "sawtooth", 0.10);
-	playTone(420, 0.24, "sawtooth", 0.10, 0.12);
-	let ticks = 0;
 	stopSoundTimer();
-	soundTimerRef.current = setInterval(() => {
-	ticks += 1;
-	if (ticks <= 3) playTone(520 + ticks * 80, 0.1, "square", 0.10);
-	}, 1000);
+	playDrumRoll();
 	intervalRef.current = setInterval(() => {
 	const pool = remainingRef.current;
 	if (pool.length) setCurrent(pool[Math.floor(Math.random() * pool.length)]);
@@ -155,9 +206,9 @@ export default function Home() {
 	<span className="candle candle-down c7" /><span className="candle candle-up c8" />
 	<span className="trend-line" />
 	</div>
-	<div className="eyebrow">BURSA MALAYSIA | STOCK PRESENTATION</div>
+	<div className="eyebrow">TECHNICAL ANALYSIS SHOWCASE : DECIPHER THE MARKET</div>
 	<h1>DIGITAL NUMBER SHUFFLE</h1>
-	<p className="tagline">Random Presentation Order <span>|</span> No Repetition</p>
+	
 	<div className="sound-control">
 	<span className="sound-label">SOUND EFFECTS</span>
 	<button type="button" className={`sound-toggle ${soundOn ? "sound-enabled" : ""}`} onClick={() => { const next = !soundOn; setSoundOn(next); if (next) playTestSound(); }} aria-pressed={soundOn}>
@@ -195,7 +246,7 @@ export default function Home() {
 	</div>
 	<p className="timer-note">AUTO STOP: 4 SECONDS</p>
 	<p className="status" aria-live="polite">
-	{hasCompleted ? "All five companies have been selected. The final presentation order is ready below."
+	{hasCompleted ? "All five companies have been selected."
 	: isRunning ? "Shuffling among groups not yet selected. Press STOP or wait for automatic stop."
 	: showResult ? `${5 - selected.length} group(s) remaining. Shuffle to select the next presenter.`
 	: "Press SHUFFLE to randomly determine which company presents first."}
@@ -209,24 +260,7 @@ export default function Home() {
 	</div>}
 	</section>
 
-	{hasCompleted && <section className="order-card" aria-live="polite">
-	<div className="completed-banner">ALL FIVE COMPANIES SELECTED</div>
-	<div className="order-heading">
-	<div className="section-label centered"><span>02</span> FINAL RESULT</div>
-	<h2>FINAL PRESENTATION ORDER</h2>
-	<p>Official order of presentation | First to Last</p>
-	</div>
-	<div className="order-list">
-	{selected.map((code, index) => <div className="order-row" key={code}>
-	<div className={`rank ${index === 0 ? "first" : index === 4 ? "last" : ""}`}>{index + 1}</div>
-	<div className="order-details">
-	<strong>{code}</strong><span>{companyFor(code)}</span><small>{labels[index]}</small>
-	</div>
-	<span className="order-tag">{index === 0 ? "FIRST" : index === 4 ? "LAST" : "DONE"}</span>
-	</div>)}
-	</div>
-	<p className="order-footnote">Each company is selected exactly once. No repetition.</p>
-	</section>}
+
 	<footer><span className="footer-mark"></span> DIGITAL NUMBER SHUFFLE <span>|</span> TECHNICAL ANALYSIS EDITION</footer>
 	</main>
   );
